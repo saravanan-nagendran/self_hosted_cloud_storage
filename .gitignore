@@ -1,0 +1,22 @@
+# Ignore Docker volumes and system files
+caddy_data/
+caddy_config/
+db_data/
+
+# Ignore Windows system files
+Thumbs.db
+Desktop.ini
+
+# Ignore log files
+*.log
+
+# Ignore environment files
+.env
+.env.*
+
+# Ignore VSCode settings
+.vscode/
+
+# Ignore Nextcloud data (if not intentionally versioned)
+D:/Cloud/
+D:\Cloud/

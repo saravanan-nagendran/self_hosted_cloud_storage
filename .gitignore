@@ -16,7 +16,3 @@ Desktop.ini
 
 # Ignore VSCode settings
 .vscode/
-
-# Ignore Nextcloud data (if not intentionally versioned)
-D:/Cloud/
-D:\Cloud/

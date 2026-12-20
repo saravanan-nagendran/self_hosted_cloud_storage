@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mariadb:
     image: mariadb:11
@@ -11,14 +9,32 @@ services:
       - MYSQL_DATABASE=nextcloud
       - MYSQL_USER=nextcloud
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    command: --transaction-isolation=READ-COMMITTED
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
     networks:
       - nextcloud-network
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - nextcloud-network
+
   nextcloud:
-    image: nextcloud:30
+    image: ${NEXTCLOUD_IMAGE:-nextcloud:35.0.4-apache}
     container_name: nextcloud
     volumes:
+      - nextcloud_html:/var/www/html
       - D:/Cloud:/var/www/html/data
     environment:
       - MYSQL_HOST=mariadb
@@ -27,18 +43,29 @@ services:
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
       - NEXTCLOUD_ADMIN_USER=admin
       - NEXTCLOUD_ADMIN_PASSWORD=${NEXTCLOUD_ADMIN_PASSWORD}
-      - NEXTCLOUD_TRUSTED_DOMAINS=${TAILSCALE_HOSTNAME} localhost 100.66.151.114
+      - NEXTCLOUD_TRUSTED_DOMAINS=${TAILSCALE_HOSTNAME}
+      - TRUSTED_PROXIES=172.19.0.1
+      - APACHE_DISABLE_REWRITE_IP=1
+      - OVERWRITEHOST=${TAILSCALE_HOSTNAME}
       - OVERWRITEPROTOCOL=https
+      - OVERWRITECLIURL=https://${TAILSCALE_HOSTNAME}
+      - REDIS_HOST=redis
     depends_on:
-      - mariadb
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - nextcloud-network
     ports:
-      - 80:80
+      - 127.0.0.1:8080:80
 
 volumes:
   mariadb_data:
+  nextcloud_html:
+    external: true
+    name: ${NEXTCLOUD_HTML_VOLUME:-17f4e17878698433f54d57be420568e9b42ad862ee431841fa8977dabb2481d1}
 
 networks:
   nextcloud-network:
